@@ -3,3 +3,5 @@ pandas
 scipy
 matplotlib
 ipykernel
+tqdm
+opencv-python
