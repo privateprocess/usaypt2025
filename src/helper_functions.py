@@ -13,6 +13,7 @@ def display_image(*imgs):
             plt.imshow(cv.cvtColor(imgs[i], cv.COLOR_BGR2RGB))
         plt.axis('off')
     return fig, ax
+    
 
 def visualize_flash_data(
     df_list,

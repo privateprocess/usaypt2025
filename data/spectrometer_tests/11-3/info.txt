@@ -1,0 +1,5 @@
+Bulb Type: M3B
+
+Notes:
+
+Data is not useful because of light spill over the sensors.

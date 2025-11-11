@@ -1,0 +1,6 @@
+Bulb Type: M3B
+
+Test 1 is our initial test, where there was still quite a lot of light leakage
+
+In Test 2 and Test 3, we eliminated most of the light leakage but there was still some amount present ~5 lux. 
+We tested light leakage by covering the slit with aluminum foil.
