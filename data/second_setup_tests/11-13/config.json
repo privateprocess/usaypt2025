@@ -1,0 +1,33 @@
+{
+    "tests": [
+        {
+            "filename": "test1.csv",
+            "success": false,
+            "photosensors": [0, 1, 2],
+            "bulb_type": "M3B",
+            "wavelengths_nm": [650, 570, 424]
+        },
+        {
+            "filename": "test2.csv",
+            "success": true,
+            "photosensors": [0, 1, 2, 3],
+            "bulb_type": "M3B",
+            "wavelengths_nm": [650, 570, 424, "all"]
+        },
+        {
+            "filename": "test3.csv",
+            "success": true,
+            "photosensors": [0, 1, 2, 3],
+            "bulb_type": "M3B",
+            "wavelengths_nm": [650, 570, 424, "all"]
+        },
+        {
+            "filename": "test4.csv",
+            "success": false,
+            "photosensors": [0, 1, 2, 3],
+            "bulb_type": "M2",
+            "wavelengths_nm": [650, 517, 464, "all"]
+        }
+        
+    ]
+}

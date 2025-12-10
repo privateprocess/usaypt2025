@@ -1,0 +1,11 @@
+{
+    "tests": [
+        {
+            "filename": "",
+            "success": false,
+            "photosensors": [0, 1, 2, 3, 4],
+            "bulb_type": "M3B",
+            "wavelengths_nm": [650, 572, 484, 424, "all"]
+        },
+    ]
+}
