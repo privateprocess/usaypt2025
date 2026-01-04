@@ -6,3 +6,5 @@ ipykernel
 tqdm
 opencv-python
 optiland
+plotly
+nbformat

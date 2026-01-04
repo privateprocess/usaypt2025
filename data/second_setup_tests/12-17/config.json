@@ -1,0 +1,37 @@
+{
+    "tests": [
+        {
+            "filename": "test1.csv",
+            "success": true,
+            "photosensors": [0, 1, 2, 3, 4],
+            "bulb_type": "M3B_alter",
+            "wavelengths_nm": [650, 572, 484, 424, "all"],
+            "slit": "small washer"
+        },
+        {
+            "filename": "test2.csv",
+            "success": true,
+            "photosensors": [0, 1, 2, 3, 4],
+            "bulb_type": "GE_M2B",
+            "wavelengths_nm": [650, 572, 484, 424, "all"],
+            "slit": "small washer"
+        },
+        {
+            "filename": "test3.csv",
+            "success": true,
+            "photosensors": [0, 1, 2, 3, 4],
+            "bulb_type": "FP26B",
+            "wavelengths_nm": [650, 572, 484, 424, "all"],
+            "slit": "small washer",
+            "notes": "slit was a little too small."
+        },
+        {
+            "filename": "test4.csv",
+            "success": true,
+            "photosensors": [0, 1, 2, 3, 4],
+            "bulb_type": "FP26B",
+            "wavelengths_nm": [650, 572, 484, 424, "all"],
+            "slit": "small washer"
+        }
+    ]
+}
