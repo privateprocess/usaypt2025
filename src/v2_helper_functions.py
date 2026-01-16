@@ -3,6 +3,10 @@ import cv2 as cv
 import numpy as np
 import pandas as pd
 
+SPECTRA_GRAPH_COLORS = ['red', 'yellowgreen', 'blue', 'indigo']
+SPECTRA_SENSOR_COLUMNS = [0, 1, 2, 3]
+NO_FILTER_INDEX = 4  # Assuming the 'No Filter' data is at index 4
+
 # display list of images with image channel handling
 def display_image(*imgs):
     n = len(imgs)
@@ -84,14 +88,18 @@ def load_trials(
 
 def visualize_flash_data(
     dfs,
-    columns=[0, 1, 2, 3],
-    color_list=['red', 'green', 'blue', 'indigo'],
+    line_labels,
+    columns=SPECTRA_SENSOR_COLUMNS,
+    color_list=SPECTRA_GRAPH_COLORS,
     normalize=False,
     title=None,
     yscale=None,
+    sharex=True,
+    sharey=True,
+    custom_y_label=None,
     trial_names=None,
     show_no_filter=False,
-    no_filter_index=4,
+    no_filter_index=NO_FILTER_INDEX,
     no_filter_color='black',
 ):
     # Allow single DataFrame
@@ -111,8 +119,8 @@ def visualize_flash_data(
         n_trials,
         1,
         figsize=(10, 3 * n_trials),
-        sharey=True,
-        sharex=True
+        sharey=sharey,
+        sharex=sharex,
     )
     if n_trials == 1:
         axes = [axes]
@@ -120,8 +128,8 @@ def visualize_flash_data(
     # Plot data for each trial
     for df, ax, trial_name in zip(dfs, axes, trial_names):
         # Plot colored columns
-        for color, col, label in zip(color_list, columns, LINE_LABELS):
-            data = df.iloc[:, col]
+        for color, col, label in zip(color_list, columns, line_labels):
+            data = df.iloc[:, col].to_numpy()
             if normalize:
                 data = data / np.max(data)
             ax.plot(df.index, data, color=color, alpha=0.8, label=label)
@@ -129,9 +137,10 @@ def visualize_flash_data(
         
         # Include no-filter data if requested
         if show_no_filter:
-            no_filter_data = df.iloc[:, no_filter_index]
+            no_filter_data = df.iloc[:, no_filter_index].to_numpy()
             if normalize:
                 no_filter_data = no_filter_data / np.max(no_filter_data)
+            
             ax.plot(df.index, no_filter_data, color=no_filter_color, alpha=0.8, label='No Filter')
             ax.scatter(df.index, no_filter_data, color=no_filter_color, s=10, alpha=0.6)
         
@@ -141,21 +150,27 @@ def visualize_flash_data(
         ax.grid(True)
     
     axes[-1].set_xlabel("Time (s)")
-    
-    # Global y-label
-    fig.text(
-        0.04, 0.5,
-        'Normalized Intensity' if normalize else 'Intensity (lux)',
-        va='center',
-        rotation='vertical'
-    )
+    if custom_y_label:
+        fig.text(
+            0.04, 0.5,
+            custom_y_label,
+            va='center',
+            rotation='vertical'
+        )
+    else:
+        fig.text(
+            0.04, 0.5,
+            'Normalized Intensity' if normalize else 'Intensity (lux)',
+            va='center',
+            rotation='vertical'
+        )
     
     if title:
         fig.suptitle(title)
     
     # Single legend (top subplot)
     handles, labels = axes[0].get_legend_handles_labels()
-    legend_labels = LINE_LABELS.copy()
+    legend_labels = line_labels.copy()
     if not show_no_filter:
         legend_labels = legend_labels[:len(columns)]
     axes[0].legend(handles[:len(legend_labels)], legend_labels, loc='upper right')
