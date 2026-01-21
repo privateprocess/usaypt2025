@@ -1,0 +1,1 @@
+Added 1/2 difusion roscolux filter before the slit to help smooth the data.
