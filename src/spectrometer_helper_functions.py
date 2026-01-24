@@ -1,95 +1,12 @@
 import matplotlib.pyplot as plt
-import cv2 as cv
 import numpy as np
 import pandas as pd
 
-SPECTRA_GRAPH_COLORS = ['red', 'yellowgreen', 'blue', 'indigo']
+SPECTRA_GRAPH_COLORS_OLD = ['red', 'yellowgreen', 'blue', 'indigo']
+SPECTRA_GRAPH_COLORS_NEW = ['red', 'yellowgreen', 'green', 'blue']
+
 SPECTRA_SENSOR_COLUMNS = [0, 1, 2, 3]
 NO_FILTER_INDEX = 4  # Assuming the 'No Filter' data is at index 4
-
-# display list of images with image channel handling
-def display_image(*imgs):
-    n = len(imgs)
-    fig, ax = plt.subplots(figsize=(15, 5))
-    for i in range(n):
-        plt.subplot(1, n, i + 1)
-        if len(imgs[i].shape) == 2:  # grayscale
-            plt.imshow(imgs[i], cmap='gray')
-        else:  # color
-            plt.imshow(cv.cvtColor(imgs[i], cv.COLOR_BGR2RGB))
-        plt.axis('off')
-    return fig, ax
-
-def load_trials(
-        folderpath, 
-        config,
-        bulb_type,
-        success_only=True, 
-        normalize=True,
-        index_col="Latest: Time (s)", 
-        voltage_column='Latest: Potential (V)', 
-        voltage_threshold=1.5,
-        chop_range=[-0.05, 0.10],
-        rolling_ball_size=5,
-    ):
-    trials = []
-
-    def find_drop_time(df, voltage_column, voltage_threshold, rolling_ball_size):
-        v = df[voltage_column].to_numpy()
-        t = df.index.to_numpy()
-
-        # Smooth voltage
-        v_smooth = (
-            pd.Series(v)
-            .rolling(rolling_ball_size, center=True, min_periods=1)
-            .mean()
-            .to_numpy()
-        )
-
-        above = v_smooth > voltage_threshold
-        crosses_down = above[:-1] & ~above[1:]
-
-        if not np.any(crosses_down):
-            raise ValueError("No voltage drop found below threshold.")
-
-        # First major drop
-        drop_idx = np.where(crosses_down)[0][0]
-        return t[drop_idx]
-
-    for test in config['tests']:
-        if bulb_type.upper() != test['bulb_type'].upper():
-            continue
-        if success_only and not test['success']:
-            continue
-
-        df = pd.read_csv(f"{folderpath}/{test['filename']}", index_col=index_col)
-
-        if normalize:
-            # Normalize luminosity by background
-            for column in df.columns:
-                df[column] -= df[column].min()
-
-            # Normalize time by voltage drop
-            drop_time = find_drop_time(
-                df,
-                voltage_column,
-                voltage_threshold,
-                rolling_ball_size
-            )
-
-            df.index = df.index - drop_time
-
-            # Chop data to specified range
-            df = df[(df.index >= chop_range[0]) & (df.index <= chop_range[1])]
-
-        trials.append({
-            'wav_nm': test['wavelengths_nm'],
-            'data': df,
-        })
-
-    return trials
-
-
 
 
 ## Old visualization function (single trial)
@@ -120,11 +37,11 @@ def load_trials(
 #     plt.grid()
 #     plt.show()
 
-def visualize_flash_data(
+def visualize_spectra_flash_data(
     dfs,
     line_labels,
+    color_list,
     columns=SPECTRA_SENSOR_COLUMNS,
-    color_list=SPECTRA_GRAPH_COLORS,
     normalize=False,
     title=None,
     yscale=None,
@@ -213,3 +130,72 @@ def visualize_flash_data(
     plt.show()
 
     return
+
+def load_spectrometer_trials(
+        folderpath, 
+        config,
+        bulb_type,
+        success_only=True, 
+        normalize=True,
+        index_col="Latest: Time (s)", 
+        voltage_column='Latest: Potential (V)', 
+        voltage_threshold=1.5,
+        chop_range=[-0.05, 0.10],
+        rolling_ball_size=5,
+    ):
+    trials = []
+
+    def find_drop_time(df, voltage_column, voltage_threshold, rolling_ball_size):
+        v = df[voltage_column].to_numpy()
+        t = df.index.to_numpy()
+
+        # Smooth voltage
+        v_smooth = (
+            pd.Series(v)
+            .rolling(rolling_ball_size, center=True, min_periods=1)
+            .mean()
+            .to_numpy()
+        )
+
+        above = v_smooth > voltage_threshold
+        crosses_down = above[:-1] & ~above[1:]
+
+        if not np.any(crosses_down):
+            raise ValueError("No voltage drop found below threshold.")
+
+        # First major drop
+        drop_idx = np.where(crosses_down)[0][0]
+        return t[drop_idx]
+
+    for test in config['tests']:
+        if bulb_type.upper() != test['bulb_type'].upper():
+            continue
+        if success_only and not test['success']:
+            continue
+
+        df = pd.read_csv(f"{folderpath}/{test['filename']}", index_col=index_col)
+
+        if normalize:
+            # Normalize luminosity by background
+            for column in df.columns:
+                df[column] -= df[column].min()
+
+            # Normalize time by voltage drop
+            drop_time = find_drop_time(
+                df,
+                voltage_column,
+                voltage_threshold,
+                rolling_ball_size
+            )
+
+            df.index = df.index - drop_time
+
+            # Chop data to specified range
+            df = df[(df.index >= chop_range[0]) & (df.index <= chop_range[1])]
+
+        trials.append({
+            'wav_nm': test['wavelengths_nm'],
+            'data': df,
+        })
+
+    return trials

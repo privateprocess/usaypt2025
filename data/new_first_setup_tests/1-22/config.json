@@ -1,0 +1,7 @@
+{
+    "tests": {
+        "M3": ["test1.csv", "test2.csv", "test3.csv", "test4.csv", "test5.csv", "test6.csv"],
+        "FP26B": ["test7.csv", "test8.csv", "test9.csv"],
+        "M2": ["test10.csv", "test11.csv", "test12.csv", "test13.csv"]
+    }
+}
