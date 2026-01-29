@@ -1,12 +1,235 @@
 import matplotlib.pyplot as plt
+from matplotlib.ticker import MaxNLocator
 import numpy as np
 import pandas as pd
 
 SPECTRA_GRAPH_COLORS_OLD = ['red', 'yellowgreen', 'blue', 'indigo']
 SPECTRA_GRAPH_COLORS_NEW = ['red', 'yellowgreen', 'green', 'blue']
 
-SPECTRA_SENSOR_COLUMNS = [0, 1, 2, 3]
 NO_FILTER_INDEX = 4  # Assuming the 'No Filter' data is at index 4
+
+def process_ratio_corrected_data(df, photosensor_columns, no_filter_index, threshold=1e-6):
+    """
+    Process photosensor data with ratio correction against a no-filter reference.
+    
+    Parameters
+    ----------
+    df : pd.DataFrame
+        DataFrame containing photosensor data
+    photosensor_columns : list
+        Column indices for filtered photosensors
+    no_filter_index : int
+        Column index for no-filter reference sensor
+    threshold : float, optional
+        Minimum threshold for no-filter data to avoid division issues (default: 1e-3)
+    
+    Returns
+    -------
+    pd.DataFrame
+        Processed DataFrame with ratio-corrected, normalized data
+    """
+
+    # Extract data
+    index = df.index
+    photosensor_data = df.iloc[:, photosensor_columns].to_numpy(dtype=float).copy()
+    no_filter_photosensor_data = df.iloc[:, no_filter_index].to_numpy(dtype=float).copy()
+    
+    # Normalize no-filter reference
+    peak_idx = np.argmax(no_filter_photosensor_data)  # Call this the "peak"; normalize based on this.
+    no_filter_photosensor_data /= no_filter_photosensor_data[peak_idx]
+    
+    # Normalize and ratio-correct filtered sensors
+    for i in range(photosensor_data.shape[1]):
+        photosensor_data[:, i] /= photosensor_data[peak_idx, i]
+        photosensor_data[:, i] = np.divide(
+            photosensor_data[:, i],
+            no_filter_photosensor_data,
+            out=np.zeros_like(photosensor_data[:, i]),
+            where=no_filter_photosensor_data >= threshold  # thresholding so that we don't divide by basically zero (below noise floor).
+        )
+    
+    # Create new DataFrame with processed data
+    processed_df = pd.DataFrame(
+        photosensor_data,
+        index=index,
+        columns=df.columns[photosensor_columns].tolist()
+    )
+    
+    return processed_df, peak_idx
+
+
+def plot_ratio_corrected(
+    dfs,
+    line_labels,
+    marked_indices=None,
+    marked_indices_label = "Peak",
+    columns=None,
+    color_list=['red', 'yellowgreen', 'blue', 'indigo'],
+    title=None,
+    yscale=None,
+    trial_names=None,
+    sharey=True,
+):
+    """
+    Visualize ratio-corrected photosensor data across multiple trials.
+    
+    Parameters
+    ----------
+    dfs : pd.DataFrame or list of pd.DataFrame
+        Processed dataframe(s) to visualize
+    marked_indices : int or list of int, optional
+        Index/indices of peak points (or any other baseline points) to highlight
+    columns : list, optional
+        Column indices to plot (default: all columns)
+    color_list : list, optional
+        Colors for each line
+    title : str, optional
+        Figure title
+    yscale : str, optional
+        Y-axis scale ('log', 'linear', etc.)
+    trial_names : list, optional
+        Names for each trial (y-axis labels)
+    """
+    # Allow single DataFrame
+    if not isinstance(dfs, (list, tuple)):
+        dfs = [dfs]
+    n_trials = len(dfs)
+    
+    # Allow single peak index
+    if marked_indices is not None and not isinstance(marked_indices, (list, tuple)):
+        marked_indices = [marked_indices] * n_trials
+    
+    # Default to all columns if not specified
+    if columns is None:
+        columns = list(range(len(dfs[0].columns)))
+    
+    # Validate / generate trial names
+    if trial_names is None:
+        trial_names = [f"Trial {i}" for i in range(n_trials)]
+    else:
+        if len(trial_names) != n_trials:
+            raise ValueError("Length of trial_names must match number of trials")
+    
+    # Create subplots
+    fig, axes = plt.subplots(
+        n_trials,
+        1,
+        figsize=(10, 2 * n_trials),
+        sharey=sharey,
+        sharex=True
+    )
+    if n_trials == 1:
+        axes = [axes]
+    
+    # Plot data for each trial
+    for trial_idx, (df, ax, trial_name) in enumerate(zip(dfs, axes, trial_names)):
+        # Plot colored columns
+        for color, col in zip(color_list, columns):
+            data = df.iloc[:, col]
+            ax.plot(df.index, data, color=color, alpha=0.8, linestyle=':')
+            ax.scatter(df.index, data, color=color, s=10, alpha=0.6)
+            
+            # Mark peak if provided
+            if marked_indices is not None:
+                marked_idx = marked_indices[trial_idx]
+                marked_time = df.index[marked_idx]
+                marked_value = data.iloc[marked_idx]
+                ax.scatter(marked_time, marked_value, color=color, s=100, 
+                          marker='*', edgecolors='black', linewidths=1.5, zorder=5)
+                ax.annotate(marked_indices_label, xy=(marked_time, marked_value), 
+                           xytext=(10, 10), textcoords='offset points',
+                           fontsize=8, color=color, fontweight='bold',
+                           bbox=dict(boxstyle='round,pad=0.3', facecolor='white', 
+                                    edgecolor=color, alpha=0.7))
+
+        ax.set_ylabel(trial_name)
+        if yscale:
+            ax.set_yscale(yscale)
+        ax.grid(True)
+    
+    axes[-1].set_xlabel("Time (s)")
+    
+    # Global y-label
+    fig.text(
+        0.04, 0.5,
+        'Ratio-Corrected Normalized Illuminance',
+        va='center',
+        rotation='vertical'
+    )
+    
+    if title:
+        fig.suptitle(title)
+    
+    # Single legend (top subplot) using LINE_LABELS
+    handles, labels = axes[0].get_legend_handles_labels()
+    legend_labels = line_labels[:len(columns)]
+    axes[0].legend(handles[:len(legend_labels)], legend_labels, loc='upper right')
+    
+    plt.tight_layout(rect=[0.05, 0.03, 1, 0.95])
+    plt.show()
+
+# def find_alignment_offset(trial, alignment_type, no_filter_index, eps=1e-6):
+#     no_filter_data = trial.iloc[:, no_filter_index].to_numpy(dtype=float)
+#     if alignment_type == 'peak':
+#         peak_idx = np.argmax(no_filter_data)
+#         peak_time = trial.index[peak_idx]
+#         offset = - peak_time
+#     elif alignment_type == 'first_nonzero':
+#         first_nz_idx = np.where(no_filter_data > eps)[0][0]
+#         first_nz_time = trial.index[first_nz_idx]
+#         offset = - first_nz_time
+#     elif alignment_type == 'last_nonzero':
+#         last_nz_idx = np.where(no_filter_data > eps)[0][-1]
+#         last_nz_time = trial.index[last_nz_idx]
+#         offset = - last_nz_time
+#     else:
+#         raise ValueError("Invalid alignment_type")
+    
+#     return offset
+
+
+def plot_aligned_ratio_corrected(
+    ratio_corrected_dfs,
+    colors,
+    columns,
+    axis_names,
+    alignment_offsets=None,
+    alignment_type_label=None,
+    eps=1e-6,
+    title=None,
+    sharey=True,
+):
+
+    fig, axs = plt.subplots(
+        len(columns),
+        1,
+        figsize=(10, 3 * len(columns)),
+        sharex=True,
+        sharey=sharey,
+    )
+    # ensure axs is iterable
+    if len(columns) == 1:
+        axs = [axs]
+
+    if alignment_offsets is None:
+        alignment_offsets = [0 for _ in ratio_corrected_dfs]
+
+    for rc_df, offset in zip(ratio_corrected_dfs, alignment_offsets):
+        # Plot each column
+        for ax, color, col in zip(axs, colors, columns):
+            data = rc_df.iloc[:, col]
+            ax.plot(rc_df.index + offset, data, color=color, alpha=0.5, linestyle=':')
+            ax.scatter(rc_df.index + offset, data, color=color, s=5)
+            ax.set_ylabel(axis_names[col])
+            ax.grid(True)
+
+    axs[-1].set_xlabel(f"Time since {alignment_type_label} (s)")
+    if title:
+        fig.suptitle(title)
+    
+    plt.tight_layout(rect=[0, 0.03, 1, 0.95])
+    plt.show()
+    return fig, axs
 
 
 ## Old visualization function (single trial)
@@ -41,7 +264,7 @@ def visualize_spectra_flash_data(
     dfs,
     line_labels,
     color_list,
-    columns=SPECTRA_SENSOR_COLUMNS,
+    columns,
     normalize=False,
     title=None,
     yscale=None,
@@ -52,6 +275,7 @@ def visualize_spectra_flash_data(
     show_no_filter=False,
     no_filter_index=NO_FILTER_INDEX,
     no_filter_color='black',
+    custom_figsize = None,
 ):
     # Allow single DataFrame
     if not isinstance(dfs, (list, tuple)):
@@ -69,7 +293,7 @@ def visualize_spectra_flash_data(
     fig, axes = plt.subplots(
         n_trials,
         1,
-        figsize=(10, 3 * n_trials),
+        figsize=(10, 3 * n_trials) if not custom_figsize else custom_figsize,
         sharey=sharey,
         sharex=sharex,
     )
@@ -111,7 +335,7 @@ def visualize_spectra_flash_data(
     else:
         fig.text(
             0.04, 0.5,
-            'Normalized Intensity' if normalize else 'Intensity (lux)',
+            'Normalized Illuminance' if normalize else 'Illuminance (lux)',
             va='center',
             rotation='vertical'
         )

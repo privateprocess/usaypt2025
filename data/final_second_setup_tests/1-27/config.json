@@ -1,0 +1,108 @@
+{
+    "tests": [
+        {
+            "filename": "test1.csv",
+            "success": true,
+            "photosensors": [0, 1, 2, 3, 4],
+            "bulb_type": "M3",
+            "wavelengths_nm": [650, 572, 518, 464, "all"],
+            "slit": "small washer"
+        },
+        {
+            "filename": "test2.csv",
+            "success": true,
+            "photosensors": [0, 1, 2, 3, 4],
+            "bulb_type": "M3",
+            "wavelengths_nm": [650, 572, 518, 464, "all"],
+            "slit": "small washer"
+        },
+        {
+            "filename": "test3.csv",
+            "success": true,
+            "photosensors": [0, 1, 2, 3, 4],
+            "bulb_type": "M3",
+            "wavelengths_nm": [650, 572, 518, 464, "all"],
+            "slit": "small washer"
+        },
+        {
+            "filename": "test4.csv",
+            "success": true,
+            "photosensors": [0, 1, 2, 3, 4],
+            "bulb_type": "M3",
+            "wavelengths_nm": [650, 572, 518, 464, "all"],
+            "slit": "small washer"
+        },
+        {
+            "filename": "test5.csv",
+            "success": true,
+            "photosensors": [0, 1, 2, 3, 4],
+            "bulb_type": "M2",
+            "wavelengths_nm": [650, 572, 518, 464, "all"],
+            "slit": "small washer"
+        },
+        {
+            "filename": "test6.csv",
+            "success": true,
+            "photosensors": [0, 1, 2, 3, 4],
+            "bulb_type": "M2",
+            "wavelengths_nm": [650, 572, 518, 464, "all"],
+            "slit": "small washer"
+        },
+        {
+            "filename": "test7.csv",
+            "success": true,
+            "photosensors": [0, 1, 2, 3, 4],
+            "bulb_type": "M2",
+            "wavelengths_nm": [650, 572, 518, 464, "all"],
+            "slit": "small washer"
+        },
+        {
+            "filename": "test8.csv",
+            "success": true,
+            "photosensors": [0, 1, 2, 3, 4],
+            "bulb_type": "M2",
+            "wavelengths_nm": [650, 572, 518, 464, "all"],
+            "slit": "small washer"
+        },
+        {
+            "filename": "test9.csv",
+            "success": true,
+            "photosensors": [0, 1, 2, 3, 4],
+            "bulb_type": "M2",
+            "wavelengths_nm": [650, 572, 518, 464, "all"],
+            "slit": "small washer"
+        },
+        {
+            "filename": "test10.csv",
+            "success": true,
+            "photosensors": [0, 1, 2, 3, 4],
+            "bulb_type": "M2",
+            "wavelengths_nm": [650, 572, 518, 464, "all"],
+            "slit": "small washer"
+        },
+        {
+            "filename": "test11.csv",
+            "success": true,
+            "photosensors": [0, 1, 2, 3, 4],
+            "bulb_type": "M2",
+            "wavelengths_nm": [650, 572, 518, 464, "all"],
+            "slit": "small washer"
+        },
+        {
+            "filename": "test12.csv",
+            "success": true,
+            "photosensors": [0, 1, 2, 3, 4],
+            "bulb_type": "FP26B",
+            "wavelengths_nm": [650, 572, 518, 464, "all"],
+            "slit": "small washer"
+        },
+        {
+            "filename": "test13.csv",
+            "success": true,
+            "photosensors": [0, 1, 2, 3, 4],
+            "bulb_type": "FP26B",
+            "wavelengths_nm": [650, 572, 518, 464, "all"],
+            "slit": "2 large washer"
+        }
+    ]
+}
