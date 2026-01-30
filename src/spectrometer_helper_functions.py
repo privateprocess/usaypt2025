@@ -8,61 +8,116 @@ SPECTRA_GRAPH_COLORS_NEW = ['red', 'yellowgreen', 'green', 'blue']
 
 NO_FILTER_INDEX = 4  # Assuming the 'No Filter' data is at index 4
 
-def process_ratio_corrected_data(df, photosensor_columns, no_filter_index, threshold=1e-6):
+def process_ratio_corrected_data(df: pd.DataFrame, photosensor_columns, no_filter_index, baseline_idx_type='peak', time_offset=0.0, eps=1e-6):
     """
     Process photosensor data with ratio correction against a no-filter reference.
-    
+
     Parameters
     ----------
     df : pd.DataFrame
-        DataFrame containing photosensor data
+        DataFrame with time as the index.
     photosensor_columns : list
-        Column indices for filtered photosensors
+        Column indices for filtered photosensors.
     no_filter_index : int
-        Column index for no-filter reference sensor
-    threshold : float, optional
-        Minimum threshold for no-filter data to avoid division issues (default: 1e-3)
-    
+        Column index for no-filter reference sensor.
+    baseline_idx_type : str
+        "peak" — normalize at peak + time_offset.
+        "time_index" — normalize at t=0 + time_offset.
+    time_offset : float
+        Time offset (in seconds) from the baseline reference point.
+    eps : float
+        Minimum threshold for no-filter data to avoid division by near-zero.
+
     Returns
     -------
     pd.DataFrame
-        Processed DataFrame with ratio-corrected, normalized data
+        Processed DataFrame with ratio-corrected, normalized data.
+    int
+        The normalization index used.
     """
 
     # Extract data
-    index = df.index
+    time = np.asarray(df.index, dtype=float)
     photosensor_data = df.iloc[:, photosensor_columns].to_numpy(dtype=float).copy()
     no_filter_photosensor_data = df.iloc[:, no_filter_index].to_numpy(dtype=float).copy()
-    
-    # Normalize no-filter reference
-    peak_idx = np.argmax(no_filter_photosensor_data)  # Call this the "peak"; normalize based on this.
-    no_filter_photosensor_data /= no_filter_photosensor_data[peak_idx]
+
+    # Find normalization time
+    if baseline_idx_type == 'peak':
+        peak_time = time[np.argmax(no_filter_photosensor_data)]
+        target_time = peak_time + time_offset
+    elif baseline_idx_type == 'time_index':
+        target_time = 0.0 + time_offset
+    else:
+        raise ValueError(f"Unknown baseline_idx_type: {baseline_idx_type}")
+
+    normalization_idx = np.argmin(np.abs(time - target_time))
+
+    no_filter_photosensor_data /= no_filter_photosensor_data[normalization_idx]
     
     # Normalize and ratio-correct filtered sensors
     for i in range(photosensor_data.shape[1]):
-        photosensor_data[:, i] /= photosensor_data[peak_idx, i]
+        photosensor_data[:, i] /= photosensor_data[normalization_idx, i]
         photosensor_data[:, i] = np.divide(
             photosensor_data[:, i],
             no_filter_photosensor_data,
             out=np.zeros_like(photosensor_data[:, i]),
-            where=no_filter_photosensor_data >= threshold  # thresholding so that we don't divide by basically zero (below noise floor).
+            where=no_filter_photosensor_data >= eps  # thresholding so that we don't divide by basically zero (below noise floor).
         )
     
     # Create new DataFrame with processed data
     processed_df = pd.DataFrame(
         photosensor_data,
-        index=index,
+        index=df.index,
         columns=df.columns[photosensor_columns].tolist()
     )
     
-    return processed_df, peak_idx
+    return processed_df, normalization_idx
+
+
+## In case we change our minds about the whole peak normalization thing.
+# def process_ratio_corrected_data_without_normalization(df: pd.DataFrame, photosensor_columns, no_filter_index, baseline_idx_type='peak', time_offset=0.0, eps=1e-6):
+
+#     # Extract data
+#     time = np.asarray(df.index, dtype=float)
+#     photosensor_data = df.iloc[:, photosensor_columns].to_numpy(dtype=float).copy()
+#     no_filter_photosensor_data = df.iloc[:, no_filter_index].to_numpy(dtype=float).copy()
+
+#     # Find normalization time
+#     if baseline_idx_type == 'peak':
+#         peak_time = time[np.argmax(no_filter_photosensor_data)]
+#         target_time = peak_time + time_offset
+#     elif baseline_idx_type == 'time_index':
+#         target_time = 0.0 + time_offset
+#     else:
+#         raise ValueError(f"Unknown baseline_idx_type: {baseline_idx_type}")
+
+#     normalization_idx = np.argmin(np.abs(time - target_time))
+        
+#     # Normalize and ratio-correct filtered sensors
+#     for i in range(photosensor_data.shape[1]):
+#         photosensor_data[:, i] = np.divide(
+#             photosensor_data[:, i],
+#             no_filter_photosensor_data,
+#             out=np.zeros_like(photosensor_data[:, i]),
+#             where=no_filter_photosensor_data >= eps  # thresholding so that we don't divide by basically zero (below noise floor).
+#         )
+    
+#     # Create new DataFrame with processed data
+#     processed_df = pd.DataFrame(
+#         photosensor_data,
+#         index=df.index,
+#         columns=df.columns[photosensor_columns].tolist()
+#     )
+    
+#     return processed_df, normalization_idx
+
 
 
 def plot_ratio_corrected(
     dfs,
     line_labels,
     marked_indices=None,
-    marked_indices_label = "Peak",
+    marked_indices_label = "Normalization Point",
     columns=None,
     color_list=['red', 'yellowgreen', 'blue', 'indigo'],
     title=None,
@@ -90,6 +145,7 @@ def plot_ratio_corrected(
     trial_names : list, optional
         Names for each trial (y-axis labels)
     """
+    
     # Allow single DataFrame
     if not isinstance(dfs, (list, tuple)):
         dfs = [dfs]
@@ -168,25 +224,6 @@ def plot_ratio_corrected(
     plt.tight_layout(rect=[0.05, 0.03, 1, 0.95])
     plt.show()
 
-# def find_alignment_offset(trial, alignment_type, no_filter_index, eps=1e-6):
-#     no_filter_data = trial.iloc[:, no_filter_index].to_numpy(dtype=float)
-#     if alignment_type == 'peak':
-#         peak_idx = np.argmax(no_filter_data)
-#         peak_time = trial.index[peak_idx]
-#         offset = - peak_time
-#     elif alignment_type == 'first_nonzero':
-#         first_nz_idx = np.where(no_filter_data > eps)[0][0]
-#         first_nz_time = trial.index[first_nz_idx]
-#         offset = - first_nz_time
-#     elif alignment_type == 'last_nonzero':
-#         last_nz_idx = np.where(no_filter_data > eps)[0][-1]
-#         last_nz_time = trial.index[last_nz_idx]
-#         offset = - last_nz_time
-#     else:
-#         raise ValueError("Invalid alignment_type")
-    
-#     return offset
-
 
 def plot_aligned_ratio_corrected(
     ratio_corrected_dfs,
@@ -230,6 +267,81 @@ def plot_aligned_ratio_corrected(
     plt.tight_layout(rect=[0, 0.03, 1, 0.95])
     plt.show()
     return fig, axs
+
+def plot_mean_aligned_ratio_corrected(
+    ratio_corrected_dfs,
+    colors,
+    columns,
+    axis_names,
+    alignment_offsets=None,
+    alignment_type_label=None,
+    title=None,
+    show_individual=True,
+    n_grid_points=200,
+):
+    """
+    Plot aligned ratio-corrected data with a mean line and uncertainty band.
+
+    Parameters
+    ----------
+    show_individual : bool
+        If True, faintly plot each individual trial behind the mean.
+    n_grid_points : int
+        Number of points in the common time grid for interpolation.
+    uncertainty : str
+        "std" for ±1 standard deviation, "sem" for standard error of the mean.
+    """
+
+    fig, ax = plt.subplots(
+        figsize=(12, 6),
+    )
+
+    if alignment_offsets is None:
+        alignment_offsets = [0 for _ in ratio_corrected_dfs]
+
+    # Build aligned time arrays per trial
+    aligned_times = []
+    for rc_df, offset in zip(ratio_corrected_dfs, alignment_offsets):
+        aligned_times.append(rc_df.index.to_numpy(dtype=float) + offset)
+
+    # Common time grid spanning the overlap of all trials
+    t_min = max(t.min() for t in aligned_times)
+    t_max = min(t.max() for t in aligned_times)
+    t_grid = np.linspace(t_min, t_max, n_grid_points)
+
+    for color, col in zip(colors, columns):
+        # Interpolate each trial onto the common grid
+        interp_values = []
+        for rc_df, t_aligned in zip(ratio_corrected_dfs, aligned_times):
+            data = rc_df.iloc[:, col].to_numpy(dtype=float)
+            interp_values.append(np.interp(t_grid, t_aligned, data))
+        interp_matrix = np.array(interp_values)  # (n_trials, n_grid_points)
+
+        mean = np.mean(interp_matrix, axis=0)
+        std = np.std(interp_matrix, axis=0, ddof=1) if len(interp_values) > 1 else np.zeros_like(mean)
+        band = std  ## plus minus 1 std
+
+        # Optionally show individual trials
+        if show_individual:
+            for rc_df, t_aligned in zip(ratio_corrected_dfs, aligned_times):
+                data = rc_df.iloc[:, col].to_numpy(dtype=float)
+                ax.plot(t_aligned, data, color=color, alpha=0.15, linestyle=':')
+
+        # Mean line and uncertainty band
+        ax.plot(t_grid, mean, color=color, linewidth=1.5, label=f"{axis_names[col]} (± 1 STD)")
+        ax.fill_between(t_grid, mean - band, mean + band, color=color, alpha=0.25)
+
+        ax.set_ylabel(axis_names[col])
+        ax.grid(True)
+
+    ax.set_xlabel(f"Time since {alignment_type_label} (s)")
+    ax.legend(loc='upper right')
+    if title:
+        fig.suptitle(title)
+
+    plt.tight_layout(rect=[0, 0.03, 1, 0.95])
+    plt.show()
+    return fig, ax
 
 
 ## Old visualization function (single trial)
