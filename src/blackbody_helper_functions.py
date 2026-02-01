@@ -96,7 +96,7 @@ def visualize_flash_data(
     """
 
     n_dfs = len(df_list)
-    fig, axes = plt.subplots(n_dfs, 1, figsize=(10, 4 * n_dfs), sharex=True)
+    fig, axes = plt.subplots(n_dfs, 1, figsize=(10, 3 * n_dfs), sharex=True)
 
     if n_dfs == 1:
         axes = [axes]
@@ -125,7 +125,7 @@ def visualize_flash_data(
 # Visualize results
 def visualize_fit(
     flash, fitted_Ts, filters_df, column_indicies, color_names,
-    distance, bulb_name, bulb_radius, logscale=False, xrange=(-0.04, 0.1)
+    distance, bulb_type, bulb_radius, logscale=False, xrange=(-0.04, 0.1)
 ):
     # Share x-axis
     fig, axs = plt.subplots(2, 1, figsize=(12, 12), sharex=True)
@@ -139,7 +139,7 @@ def visualize_fit(
     axs[0].plot(flash.index, fitted_Ts, 'o', color='orange')
     axs[0].set_ylabel("Fitted Temperature (K)")
     axs[0].set_title(
-        f"Fitted Temperature Over Time for {bulb_name} Bulb "
+        f"Fitted Temperature Over Time for {bulb_type} Bulb "
         f"(Peak: {np.max(fitted_Ts):.2f} K)"
     )
 
@@ -183,6 +183,6 @@ def visualize_fit(
     if logscale:
         axs[1].set_yscale('log')
 
-    plt.suptitle(f"Fit Visualization for {bulb_name} Bulb")
+    plt.suptitle(f"Fit Visualization for {bulb_type} Bulb")
     plt.tight_layout()
     plt.show()

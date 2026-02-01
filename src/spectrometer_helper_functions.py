@@ -74,42 +74,42 @@ def process_ratio_corrected_data(df: pd.DataFrame, photosensor_columns, no_filte
     return processed_df, normalization_idx
 
 
-## In case we change our minds about the whole peak normalization thing.
-# def process_ratio_corrected_data_without_normalization(df: pd.DataFrame, photosensor_columns, no_filter_index, baseline_idx_type='peak', time_offset=0.0, eps=1e-6):
+# In case we change our minds about the whole peak normalization thing.
+def process_ratio_corrected_data_without_normalization(df: pd.DataFrame, photosensor_columns, no_filter_index, baseline_idx_type='peak', time_offset=0.0, eps=1e-6):
 
-#     # Extract data
-#     time = np.asarray(df.index, dtype=float)
-#     photosensor_data = df.iloc[:, photosensor_columns].to_numpy(dtype=float).copy()
-#     no_filter_photosensor_data = df.iloc[:, no_filter_index].to_numpy(dtype=float).copy()
+    # Extract data
+    time = np.asarray(df.index, dtype=float)
+    photosensor_data = df.iloc[:, photosensor_columns].to_numpy(dtype=float).copy()
+    no_filter_photosensor_data = df.iloc[:, no_filter_index].to_numpy(dtype=float).copy()
 
-#     # Find normalization time
-#     if baseline_idx_type == 'peak':
-#         peak_time = time[np.argmax(no_filter_photosensor_data)]
-#         target_time = peak_time + time_offset
-#     elif baseline_idx_type == 'time_index':
-#         target_time = 0.0 + time_offset
-#     else:
-#         raise ValueError(f"Unknown baseline_idx_type: {baseline_idx_type}")
+    # Find normalization time
+    if baseline_idx_type == 'peak':
+        peak_time = time[np.argmax(no_filter_photosensor_data)]
+        target_time = peak_time + time_offset
+    elif baseline_idx_type == 'time_index':
+        target_time = 0.0 + time_offset
+    else:
+        raise ValueError(f"Unknown baseline_idx_type: {baseline_idx_type}")
 
-#     normalization_idx = np.argmin(np.abs(time - target_time))
+    normalization_idx = np.argmin(np.abs(time - target_time))
         
-#     # Normalize and ratio-correct filtered sensors
-#     for i in range(photosensor_data.shape[1]):
-#         photosensor_data[:, i] = np.divide(
-#             photosensor_data[:, i],
-#             no_filter_photosensor_data,
-#             out=np.zeros_like(photosensor_data[:, i]),
-#             where=no_filter_photosensor_data >= eps  # thresholding so that we don't divide by basically zero (below noise floor).
-#         )
+    # Normalize and ratio-correct filtered sensors
+    for i in range(photosensor_data.shape[1]):
+        photosensor_data[:, i] = np.divide(
+            photosensor_data[:, i],
+            no_filter_photosensor_data,
+            out=np.zeros_like(photosensor_data[:, i]),
+            where=no_filter_photosensor_data >= eps  # thresholding so that we don't divide by basically zero (below noise floor).
+        )
     
-#     # Create new DataFrame with processed data
-#     processed_df = pd.DataFrame(
-#         photosensor_data,
-#         index=df.index,
-#         columns=df.columns[photosensor_columns].tolist()
-#     )
+    # Create new DataFrame with processed data
+    processed_df = pd.DataFrame(
+        photosensor_data,
+        index=df.index,
+        columns=df.columns[photosensor_columns].tolist()
+    )
     
-#     return processed_df, normalization_idx
+    return processed_df, normalization_idx
 
 
 
